@@ -1,12 +1,17 @@
+[latar: ruang] [pose: lambai] [wajah: senang]
 # Tiga kebiasaan pagi
 
-Banyak orang memulai hari dengan *terburu-buru*, lalu kehabisan tenaga sebelum siang.
+[latar: kota] [wajah: sedih]
+Banyak orang memulai hari dengan terburu-buru, lalu kehabisan tenaga.
 
+[latar: ruang] [wajah: biasa] [pose: tunjuk]
 Coba lakukan ini:
 - Minum segelas air
 - Jauhkan ponsel dulu
-- Tulis *satu* target hari ini
+- Tulis satu target
 
-[angka: 10 menit] Cukup sepuluh menit setiap pagi.
+[latar: alam] [wajah: kaget] [pose: angkat]
+[angka: 10 menit] Cukup sepuluh menit saja.
 
-Mulai *besok pagi*, dan rasakan bedanya.
+[latar: kantor] [wajah: senang]
+Mulai besok pagi, dan rasakan bedanya.

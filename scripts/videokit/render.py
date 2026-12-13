@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw
 
+from .cartoon import Shot
 from .narration import parse
 from .scenes import build
 from .timing import duration, plan, speech_from_audio, speech_from_srt
@@ -62,8 +63,19 @@ def _setup(voice, narration, style, srt):
     return scenes, total, speech, plan(scenes, total, speech), narration.parent
 
 
+def _shot(i, scene, style, speech, a, b, base, bg):
+    """Kembalikan (fungsi t -> bingkai, waktu pratinjau) untuk satu adegan."""
+    if style["mode"] == "kartun":
+        shot = Shot(i, scene, style, speech, a, b, base)
+        late = max(shot.item_times, default=0) + 0.4
+        return shot, min(max((b - a) * 0.6, late), b - a)
+    els = build(scene, style, speech, a, b, base)
+    t = max(b - a, max(e.at for e in els) + 1.0)
+    return (lambda now: _frame(bg, els, style, now, 1, 0)), t
+
+
 def preview(voice, narration, out, style, srt=None):
-    """Satu gambar berisi semua adegan dalam keadaan paling penuh."""
+    """Satu gambar berisi semua adegan."""
     scenes, total, speech, times, base = _setup(voice, narration, style, srt)
     bg = _background(style)
     tw = 360
@@ -72,10 +84,8 @@ def preview(voice, narration, out, style, srt=None):
     sheet = Image.new("RGB", (cols * tw + (cols + 1) * 12,
                               math.ceil(len(scenes) / cols) * (th + 12) + 12), "#808080")
     for i, (scene, (a, b)) in enumerate(zip(scenes, times)):
-        els = build(scene, style, speech, a, b, base)
-        t = max(b - a, max(e.at for e in els) + 1.0)
-        frame = _frame(bg, els, style, t, 1, b / total)
-        sheet.paste(frame.resize((tw, th), Image.LANCZOS),
+        shot, t = _shot(i, scene, style, speech, a, b, base, bg)
+        sheet.paste(shot(t).resize((tw, th), Image.LANCZOS),
                     (12 + (i % cols) * (tw + 12), 12 + (i // cols) * (th + 12)))
     sheet.save(out)
     return out
@@ -90,11 +100,15 @@ def make_video(voice, narration, out, style, srt=None, log=print):
     total_frames = math.ceil(total * fps)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         tmp = Path(tmp)
-        names = []
+        names, previous = [], None
         for i, (scene, (a, b)) in enumerate(zip(scenes, times)):
             first = round(a * fps)
             last = total_frames if i == len(scenes) - 1 else round(b * fps)
-            els = build(scene, style, speech, a, b, base)
+            cartoon = style["mode"] == "kartun"
+            if cartoon:
+                shot = Shot(i, scene, style, speech, a, b, base)
+            else:
+                els = build(scene, style, speech, a, b, base)
             count = last - first
             name = f"scene_{i:03d}.mp4"
             proc = subprocess.Popen(
@@ -104,13 +118,20 @@ def make_video(voice, narration, out, style, srt=None, log=print):
                 stdin=subprocess.PIPE)
             fade_n = max(1, round(style["fade_seconds"] * fps))
             for n in range(count):
-                fade = min(1.0, (count - 1 - n) / fade_n)
-                if i > 0:
-                    fade = min(fade, (n + 1) / fade_n)
-                if i == len(scenes) - 1:
-                    fade = 1.0
-                img = _frame(bg, els, style, n / fps, fade, (first + n + 1) / total_frames)
+                if cartoon:
+                    img = shot(n / fps)
+                    # transisi larut dari bingkai terakhir adegan sebelumnya
+                    if previous is not None and n < fade_n:
+                        img = Image.blend(previous, img, (n + 1) / (fade_n + 1))
+                else:
+                    fade = min(1.0, (count - 1 - n) / fade_n)
+                    if i > 0:
+                        fade = min(fade, (n + 1) / fade_n)
+                    if i == len(scenes) - 1:
+                        fade = 1.0
+                    img = _frame(bg, els, style, n / fps, fade, (first + n + 1) / total_frames)
                 proc.stdin.write(img.tobytes())
+            previous = img if count else previous
             proc.stdin.close()
             if proc.wait():
                 raise RuntimeError(f"ffmpeg gagal pada adegan {i + 1}")

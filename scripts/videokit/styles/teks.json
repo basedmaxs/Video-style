@@ -1,0 +1,31 @@
+{
+  "name": "teks bergerak",
+  "fps": 30,
+  "ratio": "9:16",
+  "background": [
+    "#0F172A",
+    "#1E1B4B"
+  ],
+  "text_color": "#F8FAFC",
+  "muted_color": "#94A3B8",
+  "accent_color": "#FACC15",
+  "font_bold": "Poppins-Bold.ttf",
+  "font_regular": "Poppins-Medium.ttf",
+  "size_title": 112,
+  "size_text": 82,
+  "size_item": 58,
+  "size_number": 260,
+  "align": "center",
+  "margin": 96,
+  "word_anim": "rise",
+  "anim_seconds": 0.28,
+  "fade_seconds": 0.2,
+  "uppercase_title": false,
+  "progress_bar": true,
+  "max_chars_per_scene": 90,
+  "mode": "teks",
+  "font_caption": "Inter-Black.otf",
+  "size_caption": 86,
+  "caption_y": 0.7,
+  "words_per_caption": 2
+}

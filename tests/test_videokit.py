@@ -17,6 +17,12 @@ class Narration(unittest.TestCase):
         self.assertEqual([s.kind for s in scenes], ["title", "text", "list", "number", "text"])
         self.assertEqual(len(scenes[2].items), 3)
 
+    def test_tags(self):
+        a, b = parse("[latar: kota] [wajah: kaget] halo\n\nlagi")
+        self.assertEqual((a.backdrop, a.face, a.text, b.backdrop), ("kota", "kaget", "halo", "kota"))
+        with self.assertRaises(ValueError):
+            parse("[pose: terbang] halo")
+
     def test_long_paragraph_is_split_without_losing_words(self):
         text = "Kalimat pertama cukup panjang. " * 6
         scenes = parse(text, 60)
@@ -51,8 +57,10 @@ class EndToEnd(unittest.TestCase):
                             "-af", "volume=0:enable='between(t,1.8,2.3)'", str(voice)], check=True)
             text.write_text("# Judul\n\nIsi *penting*")
             self.assertEqual(len(speech_from_audio(voice, 4)), 2)
-            make_video(voice, text, out, load_style(ratio="1:1"), log=lambda *_: None)
-            self.assertAlmostEqual(duration(out), 4, delta=0.1)
+            for name in ("default", "teks"):
+                style = load_style(ROOT / f"scripts/videokit/styles/{name}.json", "1:1")
+                make_video(voice, text, out, style, log=lambda *_: None)
+                self.assertAlmostEqual(duration(out), 4, delta=0.1)
 
 
 if __name__ == "__main__":

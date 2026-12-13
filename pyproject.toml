@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "videokit-narasi"
-version = "0.1.0"
+version = "0.2.0"
 description = "Rekaman suara + teks narasi menjadi video animasi"
 requires-python = ">=3.9"
 dependencies = ["Pillow>=10.1"]
